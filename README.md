@@ -10,7 +10,7 @@ Lakehouse (bronze / silver) -> Warehouse (staging -> star schema -> KPI views) -
 > synthetic sample and have no business meaning.
 
 Author: Neeraj Rawat - Senior Analytics Engineer / BI Developer
-([LINKEDIN_URL] | [EMAIL] | [Portfolio](https://rawatneeraj005.github.io/portfolio-website/))
+([LINKEDIN_URL] | [EMAIL] | [Portfolio](https://rawatneeraj005.github.io/))
 
 ---
 
