@@ -1,0 +1,230 @@
+# Executive Retail Analytics Platform (Microsoft Fabric)
+
+Executive, customer, supply-chain and product analytics for a marketplace retailer on Microsoft Fabric:
+Lakehouse (bronze / silver) -> Warehouse (staging -> star schema -> KPI views) -> Direct Lake semantic model -> Power BI.
+
+> **Portfolio / reference implementation.** Built on the public Kaggle dataset
+> [`terencicp/e-commerce-dataset-by-olist-as-an-sqlite-database`](https://www.kaggle.com/datasets/terencicp/e-commerce-dataset-by-olist-as-an-sqlite-database)
+> (Olist Brazilian e-commerce). The repository ships a small **synthetic** sample with the same schema; it does
+> not contain or claim results from the full dataset. Numbers below were computed by `tests/validate.py` on the
+> synthetic sample and have no business meaning.
+
+Author: [YOUR NAME] - Senior Analytics Engineer / BI Developer
+([LINKEDIN_URL] | [EMAIL] | [Portfolio](https://rawatneeraj005.github.io/portfolio-website/))
+
+---
+
+## Executive Summary
+
+Leadership wants one place to see revenue, profit, customer value, retention, delivery reliability and the
+products that drive the business. This repo delivers that as a Fabric reference build:
+
+- **SQL layer** staging -> star schema -> KPI views, with a **DQ register and quarantine**, stable surrogate
+  keys and **idempotent incremental upserts**. The SQLite version runs end to end in this repo
+  (**33/33 automated checks pass**); a T-SQL version targets Fabric Warehouse.
+- **KPI framework** for 8 KPI families (definition, formula, grain, owner, target placeholder):
+  [KPIFramework.md](KPIFramework.md).
+- **Direct Lake semantic model** in TMDL with 31 DAX measures, cohort retention matrix, RFM segments and
+  regional RLS.
+- **Four report areas**: Executive, Customer, Supply Chain, Product ([DashboardDesign.md](DashboardDesign.md)).
+
+## Business Problem
+
+Olist connects small Brazilian merchants to large marketplaces. Its data is spread over 9 operational tables
+(orders, items, payments, reviews, customers, sellers, products, geolocation, category translation) plus 2
+marketing-funnel tables. Typical pain points the platform addresses:
+
+- "Customers" are double counted: `customer_id` is issued **per order**; the person is `customer_unique_id`.
+- Revenue is inconsistent: with or without freight, with or without cancelled orders.
+- There is no cost data, so profit is guessed differently by every analyst.
+- Late deliveries hurt review scores, but nobody tracks on-time performance by region.
+- Marketing segments customers by intuition instead of behaviour (RFM).
+
+Full requirements: [BusinessRequirements.md](BusinessRequirements.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    SRC[olist.sqlite snapshot<br/>11 tables] --> CP[Data Factory<br/>Copy]
+    CP --> LND[Lakehouse Files<br/>landing/olist/date/]
+    LND --> BR[Bronze Delta<br/>STRING + snapshot date]
+    BR --> SV[Silver Delta<br/>typed, hash MERGE,<br/>soft deletes]
+    SV --> STG[Warehouse stg views]
+    STG --> DQ[dq.quarantine<br/>DQ gate 1%]
+    DQ --> DW[dw star schema<br/>MERGE upserts]
+    DW --> RPT[rpt KPI views<br/>customer_value]
+    DW --> SM[Direct Lake model<br/>31 measures, RLS]
+    RPT --> SM
+    SM --> PBI[Power BI<br/>Executive, Customer,<br/>Supply Chain, Product]
+```
+
+Details, environments and security: [Architecture.md](Architecture.md).
+
+## Data Engineering Design
+
+| Layer | Implementation | Load pattern |
+|---|---|---|
+| Landing | `Files/landing/olist/<snapshot_date>/olist.sqlite` | Copy activity, retries |
+| Bronze | `bronze_<table>`, all STRING, `_snapshot_date`, `_ingested_at` | Append per snapshot, skip if snapshot already loaded, schema-drift check |
+| Silver | `silver_<table>` typed (`try_cast`), `_row_hash` | Delta MERGE on natural key; update when hash changes; **soft delete** keys missing from the latest full snapshot; geolocation (no key) atomic overwrite |
+| Staging | `stg.*` views (Warehouse) / `stg_*` views (SQLite) | Clean, de-duplicate reviews, collapse geolocation to one row per zip prefix |
+| DQ | `dq.rule`, `dq.quarantine` | 7 rules: quarantine / flag / fix; pipeline fails if quarantine rate > 1% |
+| Star schema | `dw.dim_*`, `dw.fact_*` | Stable surrogate keys, MERGE / `ON CONFLICT DO UPDATE ... WHERE changed` (0 rows written on a re-run) |
+| KPI | `rpt.vw_*` + materialised `dw.customer_value` | Views for SQL users; tables for Direct Lake |
+
+## Data Model
+
+```mermaid
+erDiagram
+    DIM_DATE ||--o{ FACT_ORDER : purchase_date_key
+    DIM_CUSTOMER ||--o{ FACT_ORDER : customer_key
+    DIM_DATE ||--o{ FACT_ORDER_ITEM : purchase_date_key
+    DIM_CUSTOMER ||--o{ FACT_ORDER_ITEM : customer_key
+    DIM_PRODUCT ||--o{ FACT_ORDER_ITEM : product_key
+    DIM_SELLER ||--o{ FACT_ORDER_ITEM : seller_key
+    DIM_DATE ||--o{ FACT_PAYMENT : purchase_date_key
+    DIM_CUSTOMER ||--o{ FACT_PAYMENT : customer_key
+    DIM_CUSTOMER ||--|| CUSTOMER_VALUE : customer_key
+```
+
+- `fact_order_item` - one row per order item (revenue, freight, assumed COGS, gross profit).
+- `fact_order` - one row per order (status, delivery timing, on-time flag, review score, nth order of the person).
+- `fact_payment` - one row per payment (type, installments, value).
+- `dim_customer` at **person** grain (`customer_unique_id`) with cohort month; `customer_value` holds RFM + CLV.
+
+Column-level definitions: [DataDictionary.md](DataDictionary.md).
+
+## Implementation
+
+### Implementation Guide (reproduce locally)
+
+Requires Python 3.11+ (tested with Python 3.13.17, SQLite 3.50.4 on Windows).
+
+```bash
+cd fabric-retail-analytics
+python -m venv .venv
+# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt            # pandas (cross-checks only)
+python data/generate_sample.py             # data/sample/olist_sample.sqlite + CSVs (seeded)
+python tests/validate.py                   # runs src/sql/sqlite/01..04 + 33 checks
+```
+
+`tests/validate.py` (output of my run: [tests/last_run_output.txt](tests/last_run_output.txt)):
+
+1. Checks the generator is deterministic.
+2. Runs `01_staging` -> `02_dq_quarantine` -> `03_star_schema` -> `04_kpi_views` on a copy of the sample.
+3. Asserts each injected defect is registered by the right DQ rule, fact grains, FK integrity, revenue and
+   payment reconciliation, cohort and RFM completeness.
+4. Recomputes revenue, AOV, on-time % and repeat rate **independently in pandas** and compares.
+5. Re-runs the whole layer and asserts **0 rows written** (idempotency), then applies an incremental batch
+   (3 new orders, one from a returning customer; one shipped order delivered) and asserts appends, in-place
+   updates and unchanged surrogate keys.
+
+To explore the KPI views interactively after a run, open a copy of the sample and run the SQL files:
+
+```bash
+python -c "import sqlite3,shutil; shutil.copy('data/sample/olist_sample.sqlite','scratch.sqlite'); c=sqlite3.connect('scratch.sqlite'); [c.executescript(open(f'src/sql/sqlite/{f}').read()) for f in ['01_staging.sql','02_dq_quarantine.sql','03_star_schema.sql','04_kpi_views.sql']]; print(c.execute('select * from vw_kpi_monthly limit 5').fetchall())"
+```
+
+### Deploy to Fabric (manual, not automated here)
+
+1. Create lakehouse `lh_retail`, warehouse `wh_retail`; upload `olist.sqlite` to `Files/landing/olist/<date>/`.
+2. Import and run `src/notebooks/nb_10_bronze_olist.py` then `nb_20_silver_olist.py`.
+3. Run `src/sql/warehouse/01..05` in `wh_retail`, then `EXEC dq.usp_register_issues; EXEC etl.usp_load_all;`.
+4. Create `pl_retail_daily` from `src/pipeline/pl_retail_daily.json` (replace `<...-guid>`).
+5. Deploy `src/semantic-model/` (Fabric Git integration or Tabular Editor) and build pages per DashboardDesign.md.
+
+**Not executed in this repo:** notebooks, T-SQL, pipeline JSON and TMDL (no Fabric workspace used). The T-SQL
+mirrors the executed SQLite logic; `02_star_schema.sql` shows the full MERGE pattern for `dim_customer` and
+`fact_order_item`, and states that the remaining loads follow the same pattern.
+
+## KPIs
+
+| KPI | Formula (summary) | Grain |
+|---|---|---|
+| Revenue | `SUM(order_items.price)` for orders not `canceled`/`unavailable`; freight excluded; purchase date | order item |
+| Gross Profit | `Revenue - assumed COGS`; COGS = `price x cost_ratio(category)`, default 0.60 (**assumption: Olist has no cost data**) | order item |
+| Average Order Value | `Revenue / valid orders` | order |
+| Customer Lifetime Value | Historical: gross profit per person to date. Predicted 24m: historical GP + AOV x margin x expected future orders (heuristic) | person |
+| Retention (cohort) | Active customers in month N / cohort size; cohort = month of first valid order | cohort x month offset |
+| Delivery Performance | On-time % = delivered on/before estimated date / delivered orders with a delivery date; avg delivery days; avg days late | order |
+| Top Products | Revenue rank (dense), rank within category, revenue share | product |
+| Customer Segments (RFM) | R and M quintiles, F fixed bands (1 / 2 / 3+), 8 rule-based segments | person |
+
+Full framework with owners and target placeholders: [KPIFramework.md](KPIFramework.md).
+
+On the synthetic sample (after the incremental batch) the validation run computed: revenue 24,995.73,
+gross profit 9,757.24 (39.0% margin under the assumed cost ratios), AOV 131.56, on-time delivery 83.7%.
+These come from the generator and say nothing about Olist.
+
+## Business Value / Impact
+
+What the platform enables (expected outcomes, to be measured after deployment):
+
+- A **single revenue and customer definition** for executives (person, not order-level customer IDs).
+- **Margin conversations grounded in explicit assumptions** that finance can replace with real costs.
+- **Retention and CLV** to size marketing spend per segment instead of blanket campaigns.
+- **Delivery reliability by state** linked to review scores, to prioritise logistics partners.
+- **Product focus**: top-N and category share to guide assortment and seller recruitment.
+- Target (placeholder for the business owner): KPI pack refreshed daily before 07:00 BRT.
+
+## Lessons Learned
+
+- **Know your grain traps.** Olist's `customer_id` per order would inflate customer counts and break
+  retention; modelling `dim_customer` on `customer_unique_id` is the single most important decision.
+- **Quintiles fail on skewed frequency.** Most customers buy once, so NTILE on frequency splits ties
+  arbitrarily; fixed frequency bands are honest.
+- **Upserts must be "update only if changed"** - otherwise every run rewrites every row, bloats Delta
+  history and makes incremental refreshes expensive. The test asserts zero writes on a re-run.
+- **Payments and items do not always reconcile**; flag the order (exclude from payment-mix KPIs) rather
+  than drop it from revenue.
+- **Direct Lake and views**: materialise model-facing objects (`customer_value`, `dim_month_offset`) as
+  tables to avoid DirectQuery fallback.
+
+## Dataset Information
+
+- **Kaggle slug:** `terencicp/e-commerce-dataset-by-olist-as-an-sqlite-database` (title: "E-commerce dataset by Olist (SQLite)")
+- **URL:** https://www.kaggle.com/datasets/terencicp/e-commerce-dataset-by-olist-as-an-sqlite-database
+- **Licence:** see Kaggle page (the Kaggle API metadata listed CC BY-NC 4.0 when checked on 2026-11-30;
+  non-commercial use only).
+- **Schema verified from Kaggle page:** the file is `olist.sqlite` (about 113 MB); table and column names were
+  taken from the ERD image on the dataset page: `customers`, `geolocation`, `order_items`, `order_payments`,
+  `order_reviews`, `orders`, `product_category_name_translation`, `products`, `sellers`, `leads_qualified`,
+  `leads_closed`, including the source spellings `product_name_lenght` and `product_description_lenght`.
+- **Not verified:** SQLite column data types and row counts (download requires authentication).
+- **Original sources** (per the dataset page): `olistbr/brazilian-ecommerce` and `olistbr/marketing-funnel-olist`.
+- **Sample:** `data/sample/` is synthetic (seed 20180901) with injected defects listed in
+  `dq_injection_manifest.json`. Marketing-funnel tables are generated for schema fidelity but not used by KPIs.
+
+## Repository Structure
+
+```
+fabric-retail-analytics/
+|-- README.md                 this file
+|-- BusinessRequirements.md   stakeholders, questions, functional and non-functional requirements
+|-- KPIFramework.md           KPI definitions, formulas, grain, owner, target placeholders
+|-- Architecture.md           Fabric architecture, environments, security, performance
+|-- DataDictionary.md         source, staging and star-schema column definitions
+|-- DashboardDesign.md        semantic model, DAX, page-by-page design and wireframes
+|-- CaseStudy.md              narrative case study
+|-- requirements.txt
+|-- data/
+|   |-- generate_sample.py    seeded synthetic generator
+|   `-- sample/               olist_sample.sqlite, one CSV per table, DQ manifest
+|-- src/
+|   |-- sql/sqlite/           01_staging, 02_dq_quarantine, 03_star_schema, 04_kpi_views (executed)
+|   |-- sql/warehouse/        T-SQL: staging, star schema + MERGE procs, KPI views, RLS, DQ register
+|   |-- notebooks/            nb_10_bronze_olist, nb_20_silver_olist (PySpark)
+|   |-- pipeline/             pl_retail_daily.json
+|   `-- semantic-model/       TMDL tables, relationships, measures, RLS role
+|-- tests/
+|   |-- validate.py           33 checks
+|   `-- last_run_output.txt
+|-- screenshots/README.md     screenshots to capture + wireframes
+|-- LICENSE                   MIT
+`-- .gitignore
+```
+
+Related: [fabric-transportation-analytics](https://github.com/RawatNeeraj005/fabric-transportation-analytics) |
+[customer-360-analytics](https://github.com/RawatNeeraj005/customer-360-analytics)

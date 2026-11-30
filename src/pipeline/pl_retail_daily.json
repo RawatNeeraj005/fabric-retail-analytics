@@ -1,0 +1,106 @@
+{
+  "name": "pl_retail_daily",
+  "properties": {
+    "description": "ILLUSTRATIVE Fabric Data Factory pipeline (not exported from a live workspace). Snapshot copy -> bronze -> silver -> Warehouse staging/DQ/star/KPI -> semantic model refresh. GUIDs are placeholders.",
+    "parameters": {
+      "snapshot_date": { "type": "string", "defaultValue": "" }
+    },
+    "activities": [
+      {
+        "name": "Copy snapshot to landing",
+        "type": "Copy",
+        "dependsOn": [],
+        "policy": { "timeout": "0.01:00:00", "retry": 2, "retryIntervalInSeconds": 120 },
+        "typeProperties": {
+          "source": { "type": "BinarySource", "storeSettings": { "type": "AzureBlobFSReadSettings", "wildcardFileName": "olist.sqlite" } },
+          "sink": { "type": "BinarySink", "storeSettings": { "type": "LakehouseWriteSettings" } }
+        },
+        "externalReferences": { "connection": "<adls-connection-guid>" }
+      },
+      {
+        "name": "nb_10_bronze_olist",
+        "type": "TridentNotebook",
+        "dependsOn": [ { "activity": "Copy snapshot to landing", "dependencyConditions": [ "Succeeded" ] } ],
+        "policy": { "timeout": "0.01:00:00", "retry": 1, "retryIntervalInSeconds": 60 },
+        "typeProperties": {
+          "notebookId": "<nb_10_bronze_olist-guid>",
+          "workspaceId": "<workspace-guid>",
+          "parameters": {
+            "snapshot_date": { "value": { "value": "@coalesce(pipeline().parameters.snapshot_date, formatDateTime(utcNow(), 'yyyy-MM-dd'))", "type": "Expression" }, "type": "string" },
+            "run_id": { "value": { "value": "@pipeline().RunId", "type": "Expression" }, "type": "string" }
+          }
+        }
+      },
+      {
+        "name": "nb_20_silver_olist",
+        "type": "TridentNotebook",
+        "dependsOn": [ { "activity": "nb_10_bronze_olist", "dependencyConditions": [ "Succeeded" ] } ],
+        "policy": { "timeout": "0.01:00:00", "retry": 1, "retryIntervalInSeconds": 60 },
+        "typeProperties": {
+          "notebookId": "<nb_20_silver_olist-guid>",
+          "workspaceId": "<workspace-guid>",
+          "parameters": {
+            "snapshot_date": { "value": { "value": "@coalesce(pipeline().parameters.snapshot_date, formatDateTime(utcNow(), 'yyyy-MM-dd'))", "type": "Expression" }, "type": "string" },
+            "run_id": { "value": { "value": "@pipeline().RunId", "type": "Expression" }, "type": "string" }
+          }
+        }
+      },
+      {
+        "name": "Warehouse DQ register",
+        "type": "Script",
+        "dependsOn": [ { "activity": "nb_20_silver_olist", "dependencyConditions": [ "Succeeded" ] } ],
+        "linkedService": { "name": "wh_retail", "properties": { "type": "DataWarehouse", "typeProperties": { "artifactId": "<warehouse-guid>", "workspaceId": "<workspace-guid>" } } },
+        "typeProperties": { "scripts": [ { "type": "NonQuery", "text": "EXEC dq.usp_register_issues;" } ] }
+      },
+      {
+        "name": "DQ gate - quarantine rate",
+        "type": "Lookup",
+        "dependsOn": [ { "activity": "Warehouse DQ register", "dependencyConditions": [ "Succeeded" ] } ],
+        "typeProperties": {
+          "source": { "type": "DataWarehouseSource", "sqlReaderQuery": "SELECT CAST(100.0 * COUNT(*) / NULLIF((SELECT COUNT(*) FROM stg.order_items), 0) AS DECIMAL(9,4)) AS quarantine_pct FROM dq.quarantine WHERE severity = 'quarantine' AND detected_at >= CAST(GETUTCDATE() AS DATE)" },
+          "datasetSettings": { "type": "DataWarehouseTable", "linkedService": { "name": "wh_retail" } },
+          "firstRowOnly": true
+        }
+      },
+      {
+        "name": "If quarantine above 1%",
+        "type": "IfCondition",
+        "dependsOn": [ { "activity": "DQ gate - quarantine rate", "dependencyConditions": [ "Succeeded" ] } ],
+        "typeProperties": {
+          "expression": { "value": "@greater(float(activity('DQ gate - quarantine rate').output.firstRow.quarantine_pct), 1.0)", "type": "Expression" },
+          "ifTrueActivities": [
+            { "name": "Fail run", "type": "Fail", "typeProperties": { "message": "Quarantine rate above 1% - star schema not refreshed", "errorCode": "DQ_GATE" } }
+          ],
+          "ifFalseActivities": [
+            {
+              "name": "Load star schema (etl.usp_load_all)",
+              "type": "SqlServerStoredProcedure",
+              "linkedService": { "name": "wh_retail" },
+              "typeProperties": { "storedProcedureName": "[etl].[usp_load_all]" }
+            }
+          ]
+        }
+      },
+      {
+        "name": "Refresh semantic model",
+        "type": "PBISemanticModelRefresh",
+        "dependsOn": [ { "activity": "If quarantine above 1%", "dependencyConditions": [ "Succeeded" ] } ],
+        "typeProperties": { "groupId": "<workspace-guid>", "datasetId": "<semantic-model-guid>", "waitOnCompletion": true }
+      },
+      {
+        "name": "Notify failure",
+        "type": "Teams",
+        "dependsOn": [
+          { "activity": "nb_20_silver_olist", "dependencyConditions": [ "Failed" ] },
+          { "activity": "If quarantine above 1%", "dependencyConditions": [ "Failed" ] },
+          { "activity": "Refresh semantic model", "dependencyConditions": [ "Failed" ] }
+        ],
+        "typeProperties": {
+          "recipients": "<retail-data-alerts-channel>",
+          "message": { "value": "@concat('pl_retail_daily failed, run ', pipeline().RunId)", "type": "Expression" }
+        }
+      }
+    ],
+    "annotations": [ "retail", "daily", "reference-implementation" ]
+  }
+}

@@ -1,0 +1,39 @@
+/// Many-to-one, single direction. Orders and Order Items are separate facts sharing Date and Customer;
+/// product filters do not reach Orders (by design - order-grain KPIs are not product-attributable).
+/// 'Customer Value' -> Customer is one-to-one in data but modelled many-to-one, single direction.
+
+relationship order_date
+	fromColumn: Orders.purchase_date_key
+	toColumn: Date.date_key
+
+relationship order_customer
+	fromColumn: Orders.customer_key
+	toColumn: Customer.customer_key
+
+relationship item_date
+	fromColumn: 'Order Items'.purchase_date_key
+	toColumn: Date.date_key
+
+relationship item_customer
+	fromColumn: 'Order Items'.customer_key
+	toColumn: Customer.customer_key
+
+relationship item_product
+	fromColumn: 'Order Items'.product_key
+	toColumn: Product.product_key
+
+relationship item_seller
+	fromColumn: 'Order Items'.seller_key
+	toColumn: Seller.seller_key
+
+relationship payment_date
+	fromColumn: Payments.purchase_date_key
+	toColumn: Date.date_key
+
+relationship payment_customer
+	fromColumn: Payments.customer_key
+	toColumn: Customer.customer_key
+
+relationship customer_value
+	fromColumn: 'Customer Value'.customer_key
+	toColumn: Customer.customer_key

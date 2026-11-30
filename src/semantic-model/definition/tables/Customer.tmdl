@@ -1,0 +1,55 @@
+/// Grain: person (customer_unique_id). Attributes from the latest order.
+table Customer
+
+	column customer_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column customer_unique_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: customer_unique_id
+
+	column zip_prefix
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: zip_prefix
+
+	column city
+		dataType: string
+		dataCategory: City
+		summarizeBy: none
+		sourceColumn: city
+
+	column state
+		dataType: string
+		dataCategory: StateOrProvince
+		summarizeBy: none
+		sourceColumn: state
+
+	column region
+		dataType: string
+		summarizeBy: none
+		sourceColumn: region
+
+	column first_order_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: first_order_date
+
+	column cohort_month
+		dataType: string
+		summarizeBy: none
+		sourceColumn: cohort_month
+
+	partition 'Customer' = entity
+		mode: directLake
+		source
+			entityName: dim_customer
+			schemaName: dw
+			expressionSource: DatabaseQuery

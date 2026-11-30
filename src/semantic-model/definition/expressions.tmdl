@@ -1,0 +1,6 @@
+/// Direct Lake source: Fabric Warehouse wh_retail, dw schema. Placeholders.
+expression DatabaseQuery =
+		let
+			database = Sql.Database("<workspace-sql-endpoint>.datawarehouse.fabric.microsoft.com", "<wh_retail-guid>")
+		in
+			database

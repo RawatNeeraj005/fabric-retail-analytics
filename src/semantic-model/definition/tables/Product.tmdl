@@ -1,0 +1,47 @@
+table Product
+
+	column product_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: product_key
+
+	column product_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column category_pt
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: category_pt
+
+	column category_en
+		dataType: string
+		summarizeBy: none
+		sourceColumn: category_en
+
+	column weight_g
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: weight_g
+
+	column volume_cm3
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: volume_cm3
+
+	column photos_qty
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: photos_qty
+
+	partition 'Product' = entity
+		mode: directLake
+		source
+			entityName: dim_product
+			schemaName: dw
+			expressionSource: DatabaseQuery

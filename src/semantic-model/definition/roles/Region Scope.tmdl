@@ -1,0 +1,10 @@
+/// Dynamic RLS: regional managers see customers (and their orders, items, payments) in their region(s).
+role 'Region Scope'
+	modelPermission: read
+
+	tablePermission Customer =
+			Customer[region]
+			    IN CALCULATETABLE (
+			        VALUES ( 'Security User Region'[region] ),
+			        'Security User Region'[user_principal_name] = USERPRINCIPALNAME ()
+			    )

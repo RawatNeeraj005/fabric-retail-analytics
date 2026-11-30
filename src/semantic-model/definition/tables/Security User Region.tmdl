@@ -1,0 +1,22 @@
+/// RLS mapping UPN -> region (table dw.security_user_region, synced from sec.user_region).
+table 'Security User Region'
+	isHidden
+
+	column user_principal_name
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: user_principal_name
+
+	column region
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: region
+
+	partition 'Security User Region' = entity
+		mode: directLake
+		source
+			entityName: security_user_region
+			schemaName: dw
+			expressionSource: DatabaseQuery

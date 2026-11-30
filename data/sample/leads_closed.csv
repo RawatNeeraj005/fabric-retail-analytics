@@ -1,0 +1,13 @@
+mql_id,seller_id,sdr_id,sr_id,won_date,business_segment,lead_type,lead_behaviour_profile,has_company,has_gtin,average_stock,business_type,declared_product_catalog_size,declared_monthly_revenue
+8d6f903a01aca65ae7a84586a0b49def,814018e49bbf9bb306d0668c7f6f3147,dc91d2c9d7008f0e3b838a55288e4b76,9914f767dfe6edb3801917ae2f3fa5ea,2018-06-03 00:00:00,home_decor,offline,shark,,,,manufacturer,,0.0
+119d88a14af672480c928ccd61ec58c4,1c6a568b22912016b9f23bc3120d5e43,7637062dfe2c6485d985d111e3f24712,7ccbe8150b6cc00f3a63aa96a5079b61,2017-03-02 00:00:00,home_decor,industry,wolf,,,,manufacturer,,0.0
+f85dab8e426256047a7abdc20fa67c7f,41361db9f20088c29dd84b6a41cb5d87,d15212d1163a17f9ef171e9d10911680,ce0f5b8b2af89d94e98bd9391bfd68ee,2017-07-08 00:00:00,health_beauty,offline,shark,,,,manufacturer,,0.0
+0538b3466d78a11031261aed4a4e52e7,6a01daa47c1fd5bf7e168af971174782,15d43f41e3f3535655ce2444f8ebf9e8,e2d216f2ee03bc7df8fb15c4e4ff92b9,2017-05-30 00:00:00,home_decor,industry,,,,,manufacturer,,0.0
+92b15e2b683737bda8adcbf9123fb545,aac2357c82c02c3d074fd5bfc28e2187,a17ec0c8338faea9a2866a464f247d79,84d780314cdce2bdb579dc5c2b372cfd,2018-06-21 00:00:00,home_decor,offline,wolf,,,,manufacturer,,0.0
+44eb6924b24ea3d9847481d22af30cff,87e26eb917c795ec1d08f7e79015db35,69518cb7c3b60d5af93b1b421b97acf0,0b2d5ea697c18c2c4564e20e3d2c9628,2018-05-22 00:00:00,car_accessories,offline,cat,,,,reseller,,0.0
+e9bf6f4fd2aff68409247d6722605b12,fd0e92d24665d81efe612c3f33271190,ee2595a6cf6819f9182930c057713294,f628b647f3fda9592c9424c59787954f,2018-04-01 00:00:00,home_decor,online_medium,eagle,,,,reseller,,0.0
+32817f3c75dbdc66e5bc4d60fd2620d0,68aea6b3fda795b69d23f38f400eb410,ca030ce466e83a45649b396ffecd19f9,cbdc0513b4ef7d922209ef9f556c6bcc,2018-04-09 00:00:00,home_decor,online_medium,shark,,,,reseller,,0.0
+a785234552cfd42c4377d7ca2bf82365,5c98706d495714dc11d2ea4fa2e32097,114a1263beadef9b5ef3ba62d8819e31,ca29ac478b304494715084784596a858,2017-04-10 00:00:00,home_decor,online_medium,eagle,,,,reseller,,0.0
+6cccdb9214ec575e4e15dc9e731a5476,1f95032ed40c4b7c974b0c56b3b36007,c5b8e6f7628983ca43dd8e0fbc0b310d,7bb7e83159eb3d116c2acedae64474a8,2017-06-06 00:00:00,home_decor,offline,cat,,,,reseller,,0.0
+ce50cb1f5e4fb0503906f4ff2ad277f9,9c0ec10c67c78e840fb309fc9277d266,83ee918cf1ffbc8044ce3de07d724c02,eb8d35ee334f8165ff6445992ce47abe,2017-10-15 00:00:00,car_accessories,online_medium,,,,,manufacturer,,0.0
+0ee8d376ec8da886fd40bba22df9fd17,a985a8de5499fb5273268231dadf6587,16776e643156ecd799f2de67f2d48846,e42922fb506f718851ad3133ff40e9dd,2017-05-04 00:00:00,home_decor,offline,wolf,,,,reseller,,0.0

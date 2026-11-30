@@ -1,0 +1,58 @@
+/// Grain: one row per payment (order_id, payment_sequential).
+table Payments
+
+	column order_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column payment_sequential
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: payment_sequential
+
+	column purchase_date_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: purchase_date_key
+
+	column customer_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column payment_type
+		dataType: string
+		summarizeBy: none
+		sourceColumn: payment_type
+
+	column payment_installments
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: payment_installments
+
+	column payment_value
+		dataType: decimal
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" #,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: payment_value
+
+	measure 'Payment Value' = SUM ( Payments[payment_value] )
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" #,0.00
+		displayFolder: Payments
+
+	measure 'Avg Installments' = AVERAGE ( Payments[payment_installments] )
+		formatString: 0.0
+		displayFolder: Payments
+
+	partition 'Payments' = entity
+		mode: directLake
+		source
+			entityName: fact_payment
+			schemaName: dw
+			expressionSource: DatabaseQuery

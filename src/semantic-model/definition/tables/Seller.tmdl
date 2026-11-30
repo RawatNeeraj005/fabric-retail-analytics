@@ -1,0 +1,51 @@
+table Seller
+
+	column seller_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: seller_key
+
+	column seller_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: seller_id
+
+	column zip_prefix
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: zip_prefix
+
+	column city
+		dataType: string
+		dataCategory: City
+		summarizeBy: none
+		sourceColumn: city
+
+	column state
+		dataType: string
+		dataCategory: StateOrProvince
+		summarizeBy: none
+		sourceColumn: state
+
+	column latitude
+		dataType: double
+		isHidden
+		dataCategory: Latitude
+		summarizeBy: none
+		sourceColumn: latitude
+
+	column longitude
+		dataType: double
+		isHidden
+		dataCategory: Longitude
+		summarizeBy: none
+		sourceColumn: longitude
+
+	partition 'Seller' = entity
+		mode: directLake
+		source
+			entityName: dim_seller
+			schemaName: dw
+			expressionSource: DatabaseQuery

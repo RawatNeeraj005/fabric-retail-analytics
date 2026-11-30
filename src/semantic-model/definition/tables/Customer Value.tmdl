@@ -1,0 +1,72 @@
+/// One row per buying customer: RFM scores/segment + CLV. Materialised from rpt.vw_customer_rfm and
+/// rpt.vw_customer_clv by etl.usp_refresh_customer_value (Direct Lake cannot read views without fallback).
+table 'Customer Value'
+
+	column customer_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column recency_days
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: recency_days
+
+	column frequency
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: frequency
+
+	column r_score
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: r_score
+
+	column f_score
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: f_score
+
+	column m_score
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: m_score
+
+	column monetary
+		dataType: decimal
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" #,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: monetary
+
+	column rfm_code
+		dataType: string
+		summarizeBy: none
+		sourceColumn: rfm_code
+
+	column rfm_segment
+		dataType: string
+		summarizeBy: none
+		sourceColumn: rfm_segment
+
+	column historical_clv_gp
+		dataType: decimal
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" #,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: historical_clv_gp
+
+	column predicted_clv_24m_gp
+		dataType: decimal
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" #,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: predicted_clv_24m_gp
+
+	partition 'Customer Value' = entity
+		mode: directLake
+		source
+			entityName: customer_value
+			schemaName: dw
+			expressionSource: DatabaseQuery

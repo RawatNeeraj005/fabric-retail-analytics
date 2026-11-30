@@ -1,0 +1,42 @@
+[PASS] generator is deterministic (seeded)
+
+first load wrote 2322 rows
+[PASS] DQ rule ORPHAN_ORDER_ITEM catches injected defect  (expected 1, got 1)
+[PASS] DQ rule NON_POSITIVE_PRICE catches injected defect  (expected 1, got 1)
+[PASS] DQ rule DELIVERED_WITHOUT_DATE catches injected defect  (expected 1, got 1)
+[PASS] DQ rule PAYMENT_MISMATCH catches injected defect  (expected 2, got 2)
+[PASS] DQ rule PRODUCT_NULL_CATEGORY catches injected defect  (expected 1, got 1)
+[PASS] DQ rule DUPLICATE_REVIEW catches injected defect  (expected 1, got 1)
+[PASS] missing translation detected (pet_shop)
+[PASS] fact_order_item = source items - quarantined items  (232 - 2 = 230)
+[PASS] fact_order = one row per source order
+[PASS] dim_customer grain = distinct customer_unique_id
+[PASS] stg_geolocation = one row per zip prefix
+[PASS] stg_order_reviews removes the duplicate row
+[PASS] order revenue reconciles to item fact
+[PASS] gross profit = price - est_cogs on every item
+[PASS] no orphan foreign keys in facts
+[PASS] payments reconcile except the flagged mismatch
+[PASS] delivered-without-date order excluded from delivery KPIs
+[PASS] monthly KPI view reconciles to fact (valid sales)
+[PASS] cohort sizes sum to customers with a valid order
+[PASS] month-0 retention is 100% for every cohort
+[PASS] every buying customer gets exactly one RFM segment
+[PASS] top-products revenue shares sum to 1
+[PASS] pandas recompute: revenue  (pandas 24695.73 vs sql 24695.73)
+[PASS] pandas recompute: AOV  (pandas 132.06 vs sql 132.06)
+[PASS] pandas recompute: on-time delivery %  (pandas 0.8333 vs sql 0.8333)
+[PASS] pandas recompute: repeat-customer rate  (pandas 0.2950 vs sql 0.2950)
+[PASS] idempotent re-run writes 0 rows  (rows written = 0)
+[PASS] incremental: 3 new orders appended
+[PASS] incremental: shipped order updated to delivered in place
+[PASS] incremental: existing customer surrogate keys unchanged
+[PASS] incremental: returning person's new order is order number > 1
+[PASS] incremental: 2 new persons added to dim_customer
+
+KPI summary on the SYNTHETIC sample (after incremental batch):
+  orders=190 revenue=24995.73 gross_profit=9757.24 AOV=131.56 GP margin=39.0%
+  on-time delivery=83.7%  avg historical CLV (GP)=69.2  avg predicted 24m CLV (GP)=140.29
+  top product category=computers_accessories (949.18)  RFM segments=[('Hibernating', 35), ('New', 23), ('Champions', 23), ('Needs Attention', 22), ('Cannot Lose (high spend, lapsed)', 13), ('Loyal', 10), ('At Risk Loyal', 9), ('New High Value', 6)]
+
+33/33 checks passed at 2026-11-30 11:28:04

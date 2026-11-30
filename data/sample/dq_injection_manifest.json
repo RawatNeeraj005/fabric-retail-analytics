@@ -1,0 +1,26 @@
+{
+  "PRODUCT_NULL_CATEGORY": 1,
+  "CATEGORY_WITHOUT_TRANSLATION": "pet_shop",
+  "DELIVERED_WITHOUT_DATE": 1,
+  "PAYMENT_MISMATCH_ORDERS": 1,
+  "ORPHAN_ORDER_ITEMS": 1,
+  "NON_POSITIVE_PRICE": 1,
+  "DUPLICATE_REVIEW_ROWS": 1,
+  "PAYMENT_MISMATCH_EXPECTED": 2,
+  "GEO_ROWS": 61,
+  "GEO_DISTINCT_PREFIXES": 33,
+  "seed": 20180901,
+  "row_counts": {
+    "customers": 190,
+    "geolocation": 61,
+    "order_items": 232,
+    "order_payments": 196,
+    "order_reviews": 185,
+    "orders": 190,
+    "product_category_name_translation": 15,
+    "products": 55,
+    "sellers": 22,
+    "leads_qualified": 36,
+    "leads_closed": 12
+  }
+}

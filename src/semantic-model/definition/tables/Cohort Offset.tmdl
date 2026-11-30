@@ -1,0 +1,14 @@
+/// Disconnected axis 0..24 for the cohort matrix (physical table dw.dim_month_offset; no relationships).
+table 'Cohort Offset'
+
+	column month_offset
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: month_offset
+
+	partition 'Cohort Offset' = entity
+		mode: directLake
+		source
+			entityName: dim_month_offset
+			schemaName: dw
+			expressionSource: DatabaseQuery

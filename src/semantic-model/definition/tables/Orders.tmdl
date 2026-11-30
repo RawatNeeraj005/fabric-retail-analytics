@@ -1,0 +1,283 @@
+/// Grain: one row per order (dw.fact_order), all statuses. Measures homed here (Direct Lake: no calculated measure table).
+table Orders
+
+	/// Valid sales only: status not canceled/unavailable.
+	measure 'Order Count' = CALCULATE ( COUNTROWS ( Orders ), Orders[is_valid_sale] = TRUE () )
+		formatString: #,0
+		displayFolder: Executive
+
+	/// Item price of valid sales, excluding freight, on purchase date.
+	measure 'Revenue' = CALCULATE ( SUM ( 'Order Items'[price] ), 'Order Items'[is_valid_sale] = TRUE () )
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" #,0.00
+		displayFolder: Executive
+
+	measure 'GMV' = [Revenue] + CALCULATE ( SUM ( 'Order Items'[freight_value] ), 'Order Items'[is_valid_sale] = TRUE () )
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" #,0.00
+		displayFolder: Executive
+
+	/// ASSUMPTION-DRIVEN: price minus assumed COGS ratio per category (etl.cfg_category_cost_ratio).
+	measure 'Gross Profit' = CALCULATE ( SUM ( 'Order Items'[gross_profit] ), 'Order Items'[is_valid_sale] = TRUE () )
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" #,0.00
+		displayFolder: Executive
+
+	measure 'Gross Margin %' = DIVIDE ( [Gross Profit], [Revenue] )
+		formatString: 0.0%
+		displayFolder: Executive
+
+	/// Average order value = item revenue per valid order.
+	measure 'AOV' = DIVIDE ( [Revenue], [Order Count] )
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" #,0.00
+		displayFolder: Executive
+
+	measure 'Revenue PY' = CALCULATE ( [Revenue], SAMEPERIODLASTYEAR ( 'Date'[calendar_date] ) )
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" #,0.00
+		displayFolder: Executive
+
+	measure 'Revenue YoY %' =
+			VAR PY = [Revenue PY]
+			RETURN IF ( NOT ISBLANK ( PY ), DIVIDE ( [Revenue] - PY, PY ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Executive
+
+	measure 'Revenue MoM %' =
+			VAR PM = CALCULATE ( [Revenue], DATEADD ( 'Date'[calendar_date], -1, MONTH ) )
+			RETURN IF ( NOT ISBLANK ( PM ), DIVIDE ( [Revenue] - PM, PM ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Executive
+
+	/// Persons (customer_unique_id), not Olist customer_id which is one per order.
+	measure 'Customers' = CALCULATE ( DISTINCTCOUNT ( Orders[customer_key] ), Orders[is_valid_sale] = TRUE () )
+		formatString: #,0
+		displayFolder: Customer
+
+	measure 'New Customers' = CALCULATE ( DISTINCTCOUNT ( Orders[customer_key] ), Orders[customer_order_number] = 1 )
+		formatString: #,0
+		displayFolder: Customer
+
+	measure 'Repeat Customer Rate %' =
+			VAR Buyers = ADDCOLUMNS ( VALUES ( Orders[customer_key] ), "@orders", [Order Count] )
+			RETURN DIVIDE ( COUNTROWS ( FILTER ( Buyers, [@orders] > 1 ) ), COUNTROWS ( FILTER ( Buyers, [@orders] >= 1 ) ) )
+		formatString: 0.0%
+		displayFolder: Customer
+
+	/// Average gross profit per buying customer in the filter context.
+	measure 'Historical CLV (GP)' = DIVIDE ( [Gross Profit], [Customers] )
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" #,0.00
+		displayFolder: Customer
+
+	/// Heuristic (not a fitted model) - see KPIFramework.md.
+	measure 'Predicted CLV 24m (GP)' = AVERAGE ( 'Customer Value'[predicted_clv_24m_gp] )
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" #,0.00
+		displayFolder: Customer
+
+	measure 'Cohort Size' = CALCULATE ( COUNTROWS ( Customer ), NOT ISBLANK ( Customer[cohort_month] ) )
+		formatString: #,0
+		displayFolder: Retention
+
+	measure 'Cohort Active Customers' =
+			VAR Offset = SELECTEDVALUE ( 'Cohort Offset'[month_offset] )
+			VAR CohortStart = DATEVALUE ( SELECTEDVALUE ( Customer[cohort_month] ) & "-01" )
+			RETURN
+			    IF ( NOT ISBLANK ( Offset ) && NOT ISBLANK ( CohortStart ),
+			        CALCULATE ( DISTINCTCOUNT ( Orders[customer_key] ),
+			            Orders[is_valid_sale] = TRUE (),
+			            DATESBETWEEN ( 'Date'[calendar_date], EDATE ( CohortStart, Offset ), EOMONTH ( CohortStart, Offset ) ) ) )
+		formatString: #,0
+		displayFolder: Retention
+
+	/// Rows = Customer[cohort_month], columns = 'Cohort Offset'[month_offset].
+	measure 'Retention %' = DIVIDE ( [Cohort Active Customers], [Cohort Size] )
+		formatString: 0.0%
+		displayFolder: Retention
+
+	measure 'Delivered Orders (measurable)' = CALCULATE ( COUNTROWS ( Orders ), Orders[is_delivery_measurable] = TRUE () )
+		formatString: #,0
+		displayFolder: Delivery
+
+	/// Delivered on or before the estimated delivery date (date grain).
+	measure 'On-Time Delivery %' = DIVIDE ( CALCULATE ( COUNTROWS ( Orders ), Orders[is_on_time] = TRUE () ), [Delivered Orders (measurable)] )
+		formatString: 0.0%
+		displayFolder: Delivery
+
+	measure 'Avg Delivery Days' = CALCULATE ( AVERAGE ( Orders[delivery_days] ), Orders[is_delivery_measurable] = TRUE () )
+		formatString: #,0.0
+		displayFolder: Delivery
+
+	measure 'Avg Days Late (late orders)' = CALCULATE ( AVERAGE ( Orders[days_vs_estimate] ), Orders[is_on_time] = FALSE () )
+		formatString: #,0.0
+		displayFolder: Delivery
+
+	measure 'Avg Review Score' = AVERAGE ( Orders[review_score] )
+		formatString: 0.00
+		displayFolder: Delivery
+
+	measure 'Units Sold' = CALCULATE ( COUNTROWS ( 'Order Items' ), 'Order Items'[is_valid_sale] = TRUE () )
+		formatString: #,0
+		displayFolder: Product
+
+	measure 'Product Revenue Rank' =
+			IF ( ISINSCOPE ( Product[product_id] ),
+			    RANKX ( ALLSELECTED ( Product[product_id] ), [Revenue], , DESC, DENSE ) )
+		formatString: #,0
+		displayFolder: Product
+
+	measure 'Revenue Share %' = DIVIDE ( [Revenue], CALCULATE ( [Revenue], ALLSELECTED ( Product ) ) )
+		formatString: 0.0%
+		displayFolder: Product
+
+	/// Revenue of the top 10 products in the current selection (use with a field parameter for N if needed).
+	measure 'Top N Revenue' =
+			VAR N = 10
+			VAR TopProducts = TOPN ( N, ALLSELECTED ( Product[product_id] ), [Revenue], DESC )
+			RETURN CALCULATE ( [Revenue], KEEPFILTERS ( TopProducts ) )
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" #,0.00
+		displayFolder: Product
+
+	measure 'Customers in Segment' = COUNTROWS ( 'Customer Value' )
+		formatString: #,0
+		displayFolder: Segmentation
+
+	measure 'Segment Revenue Share %' = DIVIDE ( SUM ( 'Customer Value'[monetary] ), CALCULATE ( SUM ( 'Customer Value'[monetary] ), REMOVEFILTERS ( 'Customer Value'[rfm_segment] ) ) )
+		formatString: 0.0%
+		displayFolder: Segmentation
+
+	measure 'Payment Mismatch Orders' = CALCULATE ( COUNTROWS ( Orders ), Orders[dq_payment_mismatch] = TRUE () )
+		formatString: #,0
+		displayFolder: Data Quality
+
+	column order_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column purchase_date_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: purchase_date_key
+
+	column customer_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column customer_order_number
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: customer_order_number
+
+	column item_count
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: item_count
+
+	column max_installments
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: max_installments
+
+	column days_vs_estimate
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: days_vs_estimate
+
+	column order_status
+		dataType: string
+		summarizeBy: none
+		sourceColumn: order_status
+
+	column primary_payment_type
+		dataType: string
+		summarizeBy: none
+		sourceColumn: primary_payment_type
+
+	column is_valid_sale
+		dataType: boolean
+		isHidden
+		summarizeBy: none
+		sourceColumn: is_valid_sale
+
+	column is_on_time
+		dataType: boolean
+		isHidden
+		summarizeBy: none
+		sourceColumn: is_on_time
+
+	column is_delivery_measurable
+		dataType: boolean
+		isHidden
+		summarizeBy: none
+		sourceColumn: is_delivery_measurable
+
+	column dq_payment_mismatch
+		dataType: boolean
+		isHidden
+		summarizeBy: none
+		sourceColumn: dq_payment_mismatch
+
+	column items_revenue
+		dataType: decimal
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" #,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: items_revenue
+
+	column freight_value
+		dataType: decimal
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" #,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: freight_value
+
+	column gross_profit
+		dataType: decimal
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" #,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: gross_profit
+
+	column payment_value
+		dataType: decimal
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" #,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: payment_value
+
+	column delivery_days
+		dataType: decimal
+		formatString: #,0.0
+		isHidden
+		summarizeBy: none
+		sourceColumn: delivery_days
+
+	column review_score
+		dataType: decimal
+		formatString: 0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: review_score
+
+	column estimated_delivery_date
+		dataType: dateTime
+		isHidden
+		summarizeBy: none
+		sourceColumn: estimated_delivery_date
+
+	column delivered_date
+		dataType: dateTime
+		isHidden
+		summarizeBy: none
+		sourceColumn: delivered_date
+
+	partition 'Orders' = entity
+		mode: directLake
+		source
+			entityName: fact_order
+			schemaName: dw
+			expressionSource: DatabaseQuery

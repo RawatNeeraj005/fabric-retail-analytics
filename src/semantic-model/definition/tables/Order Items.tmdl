@@ -1,0 +1,85 @@
+/// Grain: one row per order item (dw.fact_order_item). Quarantined items are not loaded.
+table 'Order Items'
+
+	column order_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column order_item_id
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: order_item_id
+
+	column purchase_date_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: purchase_date_key
+
+	column customer_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column product_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: product_key
+
+	column seller_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: seller_key
+
+	column order_status
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: order_status
+
+	column is_valid_sale
+		dataType: boolean
+		isHidden
+		summarizeBy: none
+		sourceColumn: is_valid_sale
+
+	column price
+		dataType: decimal
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" #,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: price
+
+	column freight_value
+		dataType: decimal
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" #,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: freight_value
+
+	column est_cogs
+		dataType: decimal
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" #,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: est_cogs
+
+	column gross_profit
+		dataType: decimal
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" #,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: gross_profit
+
+	partition 'Order Items' = entity
+		mode: directLake
+		source
+			entityName: fact_order_item
+			schemaName: dw
+			expressionSource: DatabaseQuery
