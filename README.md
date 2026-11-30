@@ -139,6 +139,39 @@ python -c "import sqlite3,shutil; shutil.copy('data/sample/olist_sample.sqlite',
 mirrors the executed SQLite logic; `02_star_schema.sql` shows the full MERGE pattern for `dim_customer` and
 `fact_order_item`, and states that the remaining loads follow the same pattern.
 
+### Dashboard mockups
+
+These PNGs are design mockups, not Power BI screenshots. They follow the page layouts in the dashboard design doc and every number on them is computed from the synthetic sample by `screenshots/mockups/generate_mockups.py`, which runs the SQLite SQL layer in `src/sql/sqlite/01..04` (the files `tests/validate.py` runs), executed on an in-memory copy of `data/sample/olist_sample.sqlite`. The canvas is deliberately neutral (no product UI, logos or fonts) and each image carries a "Design mockup - synthetic sample data" footer. Charts follow a shared standard: one value axis per chart, so dual-axis visuals in the design doc are drawn as stacked single-axis panels, and pie tiles as segmented bars.
+
+```bash
+pip install -r requirements.txt matplotlib
+python screenshots/mockups/generate_mockups.py   # writes screenshots/mockups/*.png (3200 x 1800, 16:9)
+```
+
+**Executive Overview**
+
+![Executive Overview - design mockup](screenshots/mockups/pbi_mock_01_executive.png)
+
+*Design mockup rendered from synthetic sample data; real screenshots to be added after building in Power BI.*
+
+**Customer Analytics - cohort retention and RFM**
+
+![Customer Analytics - cohort retention and RFM - design mockup](screenshots/mockups/pbi_mock_02_customer_cohort_rfm.png)
+
+*Design mockup rendered from synthetic sample data; real screenshots to be added after building in Power BI.*
+
+**Supply Chain - delivery performance**
+
+![Supply Chain - delivery performance - design mockup](screenshots/mockups/pbi_mock_03_supply_chain.png)
+
+*Design mockup rendered from synthetic sample data; real screenshots to be added after building in Power BI.*
+
+**Product Analytics**
+
+![Product Analytics - design mockup](screenshots/mockups/pbi_mock_04_product.png)
+
+*Design mockup rendered from synthetic sample data; real screenshots to be added after building in Power BI.*
+
 ## KPIs
 
 | KPI | Formula (summary) | Grain |
@@ -221,7 +254,7 @@ fabric-retail-analytics/
 |-- tests/
 |   |-- validate.py           33 checks
 |   `-- last_run_output.txt
-|-- screenshots/README.md     screenshots to capture + wireframes
+|-- screenshots/README.md     screenshots to capture + wireframes; mockups/ = rendered design mockups
 |-- LICENSE                   MIT
 `-- .gitignore
 ```

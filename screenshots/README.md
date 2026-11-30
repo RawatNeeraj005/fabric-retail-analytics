@@ -19,6 +19,39 @@ No screenshots are included: Power BI and Fabric cannot be rendered from this re
 
 Use synthetic or public data only; hide tenant names, user names and workspace IDs.
 
+## Dashboard mockups (rendered design mockups, not screenshots)
+
+These PNGs are design mockups, not Power BI screenshots. They follow the page layouts in the dashboard design doc and every number on them is computed from the synthetic sample by `screenshots/mockups/generate_mockups.py`, which runs the SQLite SQL layer in `src/sql/sqlite/01..04` (the files `tests/validate.py` runs), executed on an in-memory copy of `data/sample/olist_sample.sqlite`. The canvas is deliberately neutral (no product UI, logos or fonts) and each image carries a "Design mockup - synthetic sample data" footer. Charts follow a shared standard: one value axis per chart, so dual-axis visuals in the design doc are drawn as stacked single-axis panels, and pie tiles as segmented bars. The real screenshots listed above are still to be captured; the mockups do not replace them.
+
+```bash
+pip install -r requirements.txt matplotlib
+python screenshots/mockups/generate_mockups.py   # writes screenshots/mockups/*.png (3200 x 1800, 16:9)
+```
+
+**Executive Overview**
+
+![Executive Overview - design mockup](mockups/pbi_mock_01_executive.png)
+
+*Design mockup rendered from synthetic sample data; real screenshots to be added after building in Power BI.*
+
+**Customer Analytics - cohort retention and RFM**
+
+![Customer Analytics - cohort retention and RFM - design mockup](mockups/pbi_mock_02_customer_cohort_rfm.png)
+
+*Design mockup rendered from synthetic sample data; real screenshots to be added after building in Power BI.*
+
+**Supply Chain - delivery performance**
+
+![Supply Chain - delivery performance - design mockup](mockups/pbi_mock_03_supply_chain.png)
+
+*Design mockup rendered from synthetic sample data; real screenshots to be added after building in Power BI.*
+
+**Product Analytics**
+
+![Product Analytics - design mockup](mockups/pbi_mock_04_product.png)
+
+*Design mockup rendered from synthetic sample data; real screenshots to be added after building in Power BI.*
+
 ## Wireframe - cohort retention matrix (layout only; values are placeholders, not computed)
 
 ```
