@@ -1,6 +1,6 @@
 # Case Study - Executive Retail Analytics Platform
 
-*[YOUR NAME] - Senior Analytics Engineer (Microsoft Fabric, Power BI)*
+*Neeraj Rawat - Senior Analytics Engineer (Microsoft Fabric, Power BI)*
 
 > Reference implementation on the public Kaggle dataset
 > `terencicp/e-commerce-dataset-by-olist-as-an-sqlite-database`, using a synthetic sample. The scenario

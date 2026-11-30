@@ -9,7 +9,7 @@ Lakehouse (bronze / silver) -> Warehouse (staging -> star schema -> KPI views) -
 > not contain or claim results from the full dataset. Numbers below were computed by `tests/validate.py` on the
 > synthetic sample and have no business meaning.
 
-Author: [YOUR NAME] - Senior Analytics Engineer / BI Developer
+Author: Neeraj Rawat - Senior Analytics Engineer / BI Developer
 ([LINKEDIN_URL] | [EMAIL] | [Portfolio](https://rawatneeraj005.github.io/portfolio-website/))
 
 ---
