@@ -46,10 +46,24 @@ def q(con, sql: str):
 
 
 def digest(folder: Path) -> str:
+    """Hash the sample's *content*: CSV/JSON bytes, plus the SQLite tables' rows.
+
+    The .sqlite file is compared logically (via iterdump), not byte for byte: SQLite
+    page headers (change counter, library version) can differ between regenerations
+    even when every table holds identical data.
+    """
     h = hashlib.sha256()
     for p in sorted(folder.glob("*")):
         h.update(p.name.encode())
-        h.update(p.read_bytes())
+        if p.suffix == ".sqlite":
+            con = sqlite3.connect(p)
+            try:
+                for line in con.iterdump():
+                    h.update(line.encode())
+            finally:
+                con.close()
+        else:
+            h.update(p.read_bytes())
     return h.hexdigest()
 
 
