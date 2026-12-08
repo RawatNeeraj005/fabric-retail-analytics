@@ -1,5 +1,7 @@
 # Executive Retail Analytics Platform (Microsoft Fabric)
 
+![Microsoft Fabric](https://img.shields.io/badge/Microsoft%20Fabric-Lakehouse%20%7C%20Warehouse-117865?style=flat) ![Power BI](https://img.shields.io/badge/Power%20BI-Direct%20Lake%20%7C%20TMDL-F2C811?style=flat&logo=powerbi&logoColor=black) ![SQL](https://img.shields.io/badge/SQL-T--SQL%20%7C%20SQLite-CC2927?style=flat) ![PySpark](https://img.shields.io/badge/PySpark-notebooks-E25A1C?style=flat&logo=apachespark&logoColor=white) ![Python](https://img.shields.io/badge/Python-pandas-3776AB?style=flat&logo=python&logoColor=white)
+
 Executive, customer, supply-chain and product analytics for a marketplace retailer on Microsoft Fabric:
 Lakehouse (bronze / silver) -> Warehouse (staging -> star schema -> KPI views) -> Direct Lake semantic model -> Power BI.
 
@@ -9,8 +11,7 @@ Lakehouse (bronze / silver) -> Warehouse (staging -> star schema -> KPI views) -
 > not contain or claim results from the full dataset. Numbers below were computed by `tests/validate.py` on the
 > synthetic sample and have no business meaning.
 
-Author: Neeraj Rawat - Senior Analytics Engineer / BI Developer
-([LINKEDIN_URL] | [EMAIL] | [Portfolio](https://rawatneeraj005.github.io/))
+Author: **Neeraj Rawat** · AI-Driven Data & Analytics Architect · Microsoft Fabric Specialist · [Portfolio site](https://rawatneeraj005.github.io/) · [All projects](https://github.com/RawatNeeraj005)
 
 ---
 
@@ -27,6 +28,40 @@ products that drive the business. This repo delivers that as a Fabric reference 
 - **Direct Lake semantic model** in TMDL with 31 DAX measures, cohort retention matrix, RFM segments and
   regional RLS.
 - **Four report areas**: Executive, Customer, Supply Chain, Product ([DashboardDesign.md](DashboardDesign.md)).
+
+## 🧾 Project Summary
+
+| Project Name | Tools / Technologies | Role | Domain | Data |
+|---|---|---|---|---|
+| Executive Retail Analytics Platform (Microsoft Fabric) | Microsoft Fabric (Lakehouse, Warehouse, Data Factory pipeline, Direct Lake), PySpark, T-SQL, SQLite, Power BI (DAX, TMDL, RLS), Python (pandas) | Analytics Engineer & BI Architect (solo build) | Retail / e-commerce marketplace: revenue, profit, CLV, cohort retention, RFM, delivery performance | `data/sample/` (synthetic Olist-shaped, seed 20180901): 11 CSV tables, 1,194 rows: orders 190, order_items 232, order_payments 196, order_reviews 185, customers 190, products 55, sellers 22, geolocation 61, category translation 15, leads_qualified 36, leads_closed 12; plus `olist_sample.sqlite` and a DQ injection manifest. |
+
+## 🛠️ My Responsibilities
+
+- Wrote Fabric notebooks `src/notebooks/nb_10_bronze_olist.py` (STRING bronze, snapshot idempotency, schema-drift check) and `nb_20_silver_olist.py` (typed silver, hash-based MERGE, soft deletes).
+- Built the Warehouse T-SQL layer `src/sql/warehouse/01..05`: staging views, star schema with MERGE upserts, `rpt` KPI views, RLS and a DQ register.
+- Mirrored the logic in SQLite (`src/sql/sqlite/01..04`) including a 7-rule DQ quarantine, so it runs end to end locally.
+- Authored the Direct Lake semantic model in TMDL (`src/semantic-model/`): 31 DAX measures, cohort offset table, RFM-based `Customer Value` and the `Region Scope` RLS role.
+- Wrote `tests/validate.py`: 33 checks covering DQ rule hits, fact grains, reconciliation, independent pandas recomputes, idempotent re-run (0 rows written) and an incremental batch.
+- Defined the orchestration in `src/pipeline/pl_retail_daily.json` and rendered dashboard mockups with `screenshots/mockups/generate_mockups.py`.
+
+## 🧗 Challenges & How I Solved Them
+
+| Challenge | How I solved it |
+|---|---|
+| `customer_id` is issued per order, inflating customer counts | `dim_customer` modelled at person grain on `customer_unique_id` |
+| Frequency quintiles split ties arbitrarily (most customers buy once) | NTILE quintiles for R and M, fixed frequency bands (1 / 2 / 3+) in `04_kpi_views.sql` |
+| Re-runs rewriting every row bloat Delta history | Upserts update only when values changed; the validator asserts 0 rows written on a re-run |
+| Payments and items do not always reconcile | Order flagged by the `PAYMENT_MISMATCH` rule and excluded from payment-mix KPIs, kept in revenue |
+| Views can force Direct Lake to fall back to DirectQuery | Model-facing objects (`customer_value`, month-offset table) materialised as tables |
+
+## 🧰 Tech Used
+
+| Category | Tools |
+|---|---|
+| Platform (design, not deployed) | Microsoft Fabric Lakehouse, Warehouse, Data Factory pipeline JSON |
+| Data engineering | PySpark / Delta notebooks, T-SQL (MERGE, RLS), SQLite (executed locally) |
+| Semantic model / BI | Power BI Direct Lake model in TMDL, DAX, row-level security |
+| Testing / tooling | Python (`sqlite3`, pandas) validator, matplotlib mockups |
 
 ## Business Problem
 
@@ -215,6 +250,12 @@ What the platform enables (expected outcomes, to be measured after deployment):
 - **Direct Lake and views**: materialise model-facing objects (`customer_value`, `dim_month_offset`) as
   tables to avoid DirectQuery fallback.
 
+## 🎯 Key Takeaways
+
+- Find the grain traps (per-order customer IDs) before building any KPI.
+- Idempotent, change-only upserts are testable: assert zero writes on a re-run.
+- Design for Direct Lake by materialising what the model reads.
+
 ## Dataset Information
 
 - **Kaggle slug:** `terencicp/e-commerce-dataset-by-olist-as-an-sqlite-database` (title: "E-commerce dataset by Olist (SQLite)")
@@ -261,3 +302,6 @@ fabric-retail-analytics/
 
 Related: [fabric-transportation-analytics](https://github.com/RawatNeeraj005/fabric-transportation-analytics) |
 [customer-360-analytics](https://github.com/RawatNeeraj005/customer-360-analytics)
+
+---
+<sub>Part of <b>Neeraj Rawat's</b> data & AI portfolio. Hands-on implementations live on <a href="https://github.com/RawatNeeraj005">RawatNeeraj005</a>; flagship reference architectures (Microsoft Fabric, AI conversational BI, manufacturing, AWS) live on <a href="https://github.com/NeerajRawatDataAnalyst">NeerajRawatDataAnalyst</a>. All datasets in this repository are synthetic or public samples; no employer or client data is used.</sub>
